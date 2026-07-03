@@ -83,3 +83,29 @@ func TestInvarianciaTranslacao(t *testing.T) {
 		t.Fatalf("FALHA CRITICA: O criptossistema sofreu bypass diferencial. Linearidade de translacao detectada.")
 	}
 }
+
+func BenchmarkTropiFeistelEncrypt(b *testing.B) {
+	key := make([]byte, BlockSize)
+	cipher := NewCipher(key)
+	src := make([]byte, BlockSize)
+	dst := make([]byte, BlockSize)
+
+	b.ResetTimer()
+	for n := 0; n < b.N; n++ {
+		cipher.EncryptBlock(dst, src)
+	}
+}
+
+func BenchmarkTropiFeistelDecrypt(b *testing.B) {
+	key := make([]byte, BlockSize)
+	cipher := NewCipher(key)
+	src := make([]byte, BlockSize)
+	dst := make([]byte, BlockSize)
+
+	cipher.EncryptBlock(dst, src)
+
+	b.ResetTimer()
+	for n := 0; n < b.N; n++ {
+		cipher.DecryptBlock(src, dst)
+	}
+}

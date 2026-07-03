@@ -8,20 +8,21 @@ O motor do sistema utiliza o Semianel Min-Plus (T = (Z U {∞}, ⊕, ⊗)) com o
 
 ```text
 ├── exec/
-│   └── main.go                 # demo executável (Diffie-Hellman / ElGamal)
+│   └── main.go                        # Demo executável para mostrar o Desempenho (Diffie-Hellman / ElGamal / TropiFeistel)
 ├── pkg/
 │   ├── algebra/
-│   │   ├── tropical.go         # Definição do semianel e convolução cíclica LWE
+│   │   ├── tropical.go                # Definição do semianel e convolução cíclica LWE
 │   │   └── tropical_benchmark_test.go # Benchmarks
 │   ├── crypto/
-│   │   ├── dh.go               # Protocolo Diffie-Hellman LWE
-│   │   ├── elgamal.go          # Protocolo ElGamal
-│   │   ├── tropifeistel.go     # Criptossistema Simétrico de Bloco
-│   │   ├── crypto_test.go      # Testes Funcionais da arquitetura assimétrica
-│   │   └── tropifeistel_test.go# Testes Simétrico
+│   │   ├── dh.go                      # Protocolo Diffie-Hellman LWE
+│   │   ├── elgamal.go                 # Protocolo ElGamal
+│   │   ├── tropifeistel.go            # Criptossistema Simétrico
+│   │   ├── crypto_test.go             # Testes Funcionais da arquitetura assimétrica
+│   │   ├── crypto_benchmark_test.go   # Benchmarks do DH e ElGamal
+│   │   └── tropifeistel_test.go       # Teste e Benchmarks da cifra simétrica
 │   └── utils/
-│       └── noise.go            # Geração de Entropia e Distribuição Binomial Centrada
-├── go.mod                  
+│       └── noise.go                   # Geração de Entropia e Distribuição Binomial Centrada
+├── go.mod
 
 ```
 
@@ -62,9 +63,9 @@ O vetor de 32 bytes gerado como segredo compartilhado no protocolo Diffie-Hellma
 
 * Go compiler (versão 1.21 ou superior)
 
-### 1. Demonstração em Tempo Real
+### 1. Demonstração de Desempenho em Tempo Real
 
-Para executar o fluxo completo de comunicação assíncrona entre duas partes, execute:
+Para executar o fluxo completo de comunicação assíncrona entre duas partes, mostrando o desempenho, execute:
 
 ```bash
 go run exec/main.go
@@ -80,9 +81,9 @@ go test ./pkg/crypto/ -v
 
 ```
 
-### 3. Execução dos Benchmarks (Eficiência de Processamento/ Velocidade)
+### 3. Execução dos Benchmarks (Eficiência de Processamento/Velocidade/Memória)
 
 ```bash
-go test -bench="." ./pkg/algebra
+go test -bench="." -benchmem -count=1 ./pkg/crypto
 
 ```
