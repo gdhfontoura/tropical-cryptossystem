@@ -41,7 +41,7 @@ O motor do sistema utiliza o Semianel Min-Plus (T = (Z U {∞}, ⊕, ⊗)) com o
 
 ## Parametrização do Grupo
 
-Em conformidade com as diretivas do edital, o grupo algébrico não possui dimensões fixas em código (*hardcoded*). O comportamento do anel é completamente parametrizável através da estrutura `TropicalGroup`, permitindo a modificação dinâmica do espaço vetorial, do módulo e da severidade do ruído:
+O grupo algébrico não possui dimensões fixas em código. O comportamento do anel é completamente parametrizável através da estrutura `TropicalGroup`, permitindo a modificação dinâmica do espaço vetorial, do módulo e da severidade do ruído:
 
 ```go
 type TropicalGroup struct {
