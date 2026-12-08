@@ -10,13 +10,13 @@ import (
 )
 
 func main() {
-	fmt.Println("TROPICAL CRYPTOSSYSTEM - DESEMPENHO")
+	fmt.Println("TROPICAL CRYPTOSYSTEM - PERFORMANCE")
 
 	group := algebra.DefaultGroup()
 	seed := utils.GenerateRandomSeed()
 	a := utils.ExpandSeed(seed, group.N)
 
-	// 1- DIFFIE-HELLMAN (Completo)
+	// 1. Diffie-Hellman key exchange
 	startDH := time.Now()
 
 	sA, pA := crypto.DHKeyGen(group, seed)
@@ -27,60 +27,60 @@ func main() {
 	timeDH := time.Since(startDH)
 
 	if bytes.Equal(secretBob, secretAlice) {
-		fmt.Printf("\n[Diffie-Hellman] Sucesso: Hash da Chave Mestra: %x...\n", secretAlice[:8])
-		fmt.Printf("[Metrica DH] Tempo Total do Acordo de Chaves: %v\n", timeDH)
+		fmt.Printf("\n[Diffie-Hellman] Shared key derived: %x...\n", secretAlice[:8])
+		fmt.Printf("[DH timing] Total key exchange time: %v\n", timeDH)
 	}
 
-	// 2- ELGAMAL (Separado)
-	textoOriginal := []byte("O rato roeu a roupa do rei de Roma.")
-	fmt.Printf("\n[ElGamal] Mensagem Original: '%s'\n", string(textoOriginal))
+	// 2. ElGamal encryption and decryption
+	originalMessage := []byte("The mouse gnawed the king's robe.")
+	fmt.Printf("\n[ElGamal] Original message: '%s'\n", string(originalMessage))
 
 	startElGamalEnc := time.Now()
-	pB_elgamal, c := crypto.ElGamalEncrypt(group, textoOriginal, pA, a)
+	elGamalPublicKey, c := crypto.ElGamalEncrypt(group, originalMessage, pA, a)
 	timeElGamalEnc := time.Since(startElGamalEnc)
 
 	startElGamalDec := time.Now()
-	textoSujo := crypto.ElGamalDecrypt(group, pB_elgamal, c, sA)
-	textoLimpo := bytes.TrimRight(textoSujo, "\x00")
+	paddedMessage := crypto.ElGamalDecrypt(group, elGamalPublicKey, c, sA)
+	recoveredMessage := bytes.TrimRight(paddedMessage, "\x00")
 	timeElGamalDec := time.Since(startElGamalDec)
 
-	fmt.Printf("[ElGamal] Mensagem Recuperada: '%s'\n", string(textoLimpo))
-	fmt.Printf("[Metrica ElGamal] Tempo de Cifracao:   %v\n", timeElGamalEnc)
-	fmt.Printf("[Metrica ElGamal] Tempo de Decifracao: %v\n", timeElGamalDec)
+	fmt.Printf("[ElGamal] Recovered message: '%s'\n", string(recoveredMessage))
+	fmt.Printf("[ElGamal timing] Encryption time:   %v\n", timeElGamalEnc)
+	fmt.Printf("[ElGamal timing] Decryption time: %v\n", timeElGamalDec)
 
-	// 3. TROPIFEISTEL SIMETRICO
-	fmt.Println("\n[TropiFeistel] Inicializando Cifra de Bloco com Chave do DH...")
+	// 3. TropiFeistel block cipher
+	fmt.Println("\n[TropiFeistel] Initializing the block cipher with the DH key...")
 
 	tf := crypto.NewCipher(secretAlice)
 
-	blocoClaro := make([]byte, 32)
-	copy(blocoClaro, []byte("Bloco ultrassecreto de 32 bytes!"))
-	blocoCifrado := make([]byte, 32)
-	blocoDecifrado := make([]byte, 32)
+	plaintextBlock := make([]byte, 32)
+	copy(plaintextBlock, []byte("A 32-byte block for this demo.  "))
+	encryptedBlock := make([]byte, 32)
+	decryptedBlock := make([]byte, 32)
 
-	// 32.768 blocos de 32 bytes = 1.048.576 bytes (1 Mb)
-	numBlocos := 32768
-	fmt.Printf("[TropiFeistel] Processando %d blocos...\n", numBlocos)
+	// 32,768 blocks of 32 bytes = 1 MiB
+	blockCount := 32768
+	fmt.Printf("[TropiFeistel] Processing %d blocks...\n", blockCount)
 
 	startTFEnc := time.Now()
-	for i := 0; i < numBlocos; i++ {
-		tf.EncryptBlock(blocoCifrado, blocoClaro)
+	for i := 0; i < blockCount; i++ {
+		tf.EncryptBlock(encryptedBlock, plaintextBlock)
 	}
 	timeTFEnc := time.Since(startTFEnc)
 
 	startTFDec := time.Now()
-	for i := 0; i < numBlocos; i++ {
-		tf.DecryptBlock(blocoDecifrado, blocoCifrado)
+	for i := 0; i < blockCount; i++ {
+		tf.DecryptBlock(decryptedBlock, encryptedBlock)
 	}
 	timeTFDec := time.Since(startTFDec)
 
-	totalBytes := float64(numBlocos * 32)
-	totalMB := totalBytes / 1048576.0
+	totalBytes := float64(blockCount * 32)
+	totalMiB := totalBytes / 1048576.0
 
-	mbpsEnc := totalMB / timeTFEnc.Seconds()
-	mbpsDec := totalMB / timeTFDec.Seconds()
+	encryptMiBPerSecond := totalMiB / timeTFEnc.Seconds()
+	decryptMiBPerSecond := totalMiB / timeTFDec.Seconds()
 
-	fmt.Printf("[Metrica TropiFeistel] Tempo de Cifracao (%.2f MB):   %v (%.2f MB/s)\n", totalMB, timeTFEnc, mbpsEnc)
-	fmt.Printf("[Metrica TropiFeistel] Tempo de Decifracao (%.2f MB): %v (%.2f MB/s)\n", totalMB, timeTFDec, mbpsDec)
+	fmt.Printf("[TropiFeistel timing] Encryption time (%.2f MiB):   %v (%.2f MiB/s)\n", totalMiB, timeTFEnc, encryptMiBPerSecond)
+	fmt.Printf("[TropiFeistel timing] Decryption time (%.2f MiB): %v (%.2f MiB/s)\n", totalMiB, timeTFDec, decryptMiBPerSecond)
 
 }

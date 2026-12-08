@@ -7,7 +7,7 @@ import (
 	"tropical/pkg/utils"
 )
 
-func TestDiffieHellman_Funcional(t *testing.T) {
+func TestDiffieHellmanKeyAgreement(t *testing.T) {
 	group := algebra.DefaultGroup()
 	seed := utils.GenerateRandomSeed()
 
@@ -18,22 +18,22 @@ func TestDiffieHellman_Funcional(t *testing.T) {
 	secretAlice := DHComputeAlice(group, hint, pB, sA)
 
 	if !bytes.Equal(secretBob, secretAlice) {
-		t.Fatalf("Erro no Diffie-Hellman: Segredos compartilhados divergem")
+		t.Fatalf("Diffie-Hellman shared secrets differ")
 	}
 }
 
-func TestElGamal_Funcional(t *testing.T) {
+func TestElGamalRoundTrip(t *testing.T) {
 	group := algebra.DefaultGroup()
 	seed := utils.GenerateRandomSeed()
 	a := utils.ExpandSeed(seed, group.N)
 
 	sA, pA := DHKeyGen(group, seed)
-	msgOriginal := []byte("Validacao do Edital 2026")
+	originalMessage := []byte("Cryptography project test")
 
-	pB, c := ElGamalEncrypt(group, msgOriginal, pA, a)
-	msgRecuperada := ElGamalDecrypt(group, pB, c, sA)
+	pB, c := ElGamalEncrypt(group, originalMessage, pA, a)
+	recoveredMessage := ElGamalDecrypt(group, pB, c, sA)
 
-	if !bytes.HasPrefix(msgRecuperada, msgOriginal) {
-		t.Fatalf("Erro no ElGamal: Mensagem recuperada esta corrompida")
+	if !bytes.HasPrefix(recoveredMessage, originalMessage) {
+		t.Fatalf("ElGamal recovered message differs from the original")
 	}
 }

@@ -24,7 +24,7 @@ func minConstantTime(a, b uint16) uint16 {
 
 func NewCipher(masterKey []byte) *TropiFeistel {
 	if len(masterKey) != 32 {
-		panic("tropifeistel: a chave mestra deve ter exatamente 32 bytes (256 bits)")
+		panic("tropifeistel: the master key must be exactly 32 bytes (256 bits)")
 	}
 
 	tf := &TropiFeistel{}
@@ -57,12 +57,12 @@ func tropicalConvolution(a, b [8]uint16) [8]uint16 {
 				idx += 8
 			}
 
-			termo := a[j] + b[idx]
+			term := a[j] + b[idx]
 
-			diff := int32(termo) - int32(acc)
+			diff := int32(term) - int32(acc)
 			mask := uint16(diff >> 31)
 
-			acc = (termo & mask) | (acc & ^mask)
+			acc = (term & mask) | (acc & ^mask)
 		}
 		c[k] = acc
 	}
@@ -70,13 +70,13 @@ func tropicalConvolution(a, b [8]uint16) [8]uint16 {
 }
 
 func roundFunction(R [8]uint16, K [8]uint16) [8]uint16 {
-	var R_prime [8]uint16
+	var mixed [8]uint16
 
 	for i := 0; i < 8; i++ {
-		R_prime[i] = (R[i] ^ K[i]) + (uint16(i) * WeylConst)
+		mixed[i] = (R[i] ^ K[i]) + (uint16(i) * WeylConst)
 	}
 
-	conv := tropicalConvolution(R_prime, K)
+	conv := tropicalConvolution(mixed, K)
 
 	var diffused [8]uint16
 	for i := 0; i < 8; i++ {
@@ -87,7 +87,7 @@ func roundFunction(R [8]uint16, K [8]uint16) [8]uint16 {
 
 func (tf *TropiFeistel) processBlock(dst, src []byte, decrypt bool) {
 	if len(src) != BlockSize || len(dst) != BlockSize {
-		panic("tropifeistel: tamanho de bloco invalido")
+		panic("tropifeistel: invalid block size")
 	}
 
 	var L, R [8]uint16

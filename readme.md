@@ -1,89 +1,57 @@
-# Criptografia Tropical
+# Tropical Cryptography
 
-Este repositório contém uma implementação autoral e completa de um criptossistem (assimétrico e simétrico) baseado na Geometria Tropical. O projeto estende o problema *Learning With Errors* (LWE) para construir protocolos de Acordo de Chaves (Diffie-Hellman) e Cifração Pública (ElGamal), além de introduzir a cifra de bloco simétrica TropiFeistel.
+An academic Go prototype exploring cryptographic constructions based on tropical geometry. It includes an experimental Diffie–Hellman-style key exchange, ElGamal-style public-key encryption, and a symmetric block cipher called TropiFeistel.
 
-O motor do sistema utiliza o Semianel Min-Plus (T = (Z U {∞}, ⊕, ⊗)) com operações de convoluções cíclicas de matrizes circulantes, executadas em arquitetura de tempo constante.
+The asymmetric constructions take inspiration from Learning With Errors (LWE) and use cyclic min-plus convolution. TropiFeistel uses a Feistel network with a round function based on tropical convolution.
 
-## Estrutura do Repositório
+## Repository layout
 
-```text
-├── exec/
-│   └── main.go                        # Demo executável para mostrar o Desempenho (Diffie-Hellman / ElGamal / TropiFeistel)
-├── pkg/
-│   ├── algebra/
-│   │   ├── tropical.go                # Definição do semianel e convolução cíclica LWE
-│   │   └── tropical_benchmark_test.go # Benchmarks
-│   ├── crypto/
-│   │   ├── dh.go                      # Protocolo Diffie-Hellman LWE
-│   │   ├── elgamal.go                 # Protocolo ElGamal
-│   │   ├── tropifeistel.go            # Criptossistema Simétrico
-│   │   ├── crypto_test.go             # Testes Funcionais da arquitetura assimétrica
-│   │   ├── crypto_benchmark_test.go   # Benchmarks do DH e ElGamal
-│   │   └── tropifeistel_test.go       # Teste e Benchmarks da cifra simétrica
-│   └── utils/
-│       └── noise.go                   # Geração de Entropia e Distribuição Binomial Centrada
-├── go.mod
+| Path | Contents |
+| --- | --- |
+| `exec/` | Demo and timing measurements for all three constructions |
+| `pkg/algebra/` | Convolution, parameters, and benchmarks |
+| `pkg/crypto/` | Key exchange, public-key encryption, TropiFeistel, tests, and benchmarks |
+| `pkg/utils/` | Seed generation and expansion, and centered binomial sampling |
 
-```
+## Where to find each part of the report
 
-## Mapeamento do Código no Relatório
-
-| Componente do Edital | Implementação no Código | Relatório |
+| Topic | Implementation | Report section |
 | --- | --- | --- |
-| **Definição do Grupo** | `pkg/algebra/tropical.go` | Seção 1.2: Semianel Tropical |
-| **Operação Binária** | `pkg/algebra/tropical.go` | Seção 2.2: Convolução Cíclica |
-| **Elemento Gerador** | `pkg/utils/noise.go` | Seção 3.2: AES-CTR e a Semente |
-| **Problema Matemático** | `pkg/utils/noise.go` | Seção 4.1: O Problema LWE |
-| **Diffie-Hellman** | `pkg/crypto/dh.go` | Seção 5: Implementação do Diffie-Hellman |
-| **Estabilidade do Ruído** | `pkg/crypto/dh.go` | Seção 5.4: Troca de Segredo |
-| **ElGamal** | `pkg/crypto/elgamal.go` | Seção 6: Implementação ElGamal |
-| **Cifra Simétrica** | `pkg/crypto/tropifeistel.go` | Seção 8: TropiFeistel (Parte II) |
-| **Defesa Diferencial** | `pkg/crypto/tropifeistel_test.go` | Seção 11: Análise de Segurança |
+| Tropical semiring | [tropical.go](pkg/algebra/tropical.go) | 1.2 |
+| Cyclic convolution | [tropical.go](pkg/algebra/tropical.go) | 2.2 |
+| AES-CTR seed expansion | [noise.go](pkg/utils/noise.go) | 3.2 |
+| LWE-inspired noise | [noise.go](pkg/utils/noise.go) | 4.1 |
+| Diffie–Hellman-style key exchange and reconciliation | [dh.go](pkg/crypto/dh.go) | 5 and 5.3 |
+| ElGamal-style public-key encryption | [elgamal.go](pkg/crypto/elgamal.go) | 6 |
+| TropiFeistel block cipher | [tropifeistel.go](pkg/crypto/tropifeistel.go) | 8–10 |
+| Empirical checks | [tropifeistel_test.go](pkg/crypto/tropifeistel_test.go) | 11 |
 
-## Parametrização do Grupo
+## Parameters
 
-O grupo algébrico não possui dimensões fixas em código. O comportamento do anel é completamente parametrizável através da estrutura `TropicalGroup`, permitindo a modificação dinâmica do espaço vetorial, do módulo e da severidade do ruído:
+`TropicalGroup` holds the vector length (`N`), coefficient modulus (`Q`), and centered binomial noise bound (`Beta`). The demo uses `N = 512`, `Q = 256`, and `Beta = 12`. The reconciliation thresholds are specific to `Q = 256`.
 
-```go
-type TropicalGroup struct {
-    N    int // Dimensão do vetor/matriz
-    Q    int // Módulo
-    Beta int // Limite da distribuição do erro
-}
+The demo uses the 32-byte output of the key exchange as the TropiFeistel key. TropiFeistel processes 32-byte blocks in 16 rounds.
 
+## Run locally
+
+Requires Go 1.21 or later.
+
+Run the demonstration from the repository root:
+
+```sh
+go run ./exec
 ```
 
-## Integração Simétrica-Assimétrica
+Run the functional tests and empirical checks:
 
-O vetor de 32 bytes gerado como segredo compartilhado no protocolo Diffie-Hellman (`secretAlice` / `secretBob`) atua de forma nativa e ideal como a chave mestra (`masterKey`) de inicialização da cifra de bloco simétrica TropiFeistel.
-
-## Como Executar
-
-### Pré-requisitos
-
-* Go compiler (versão 1.21 ou superior)
-
-### 1. Demonstração de Desempenho em Tempo Real
-
-Para executar o fluxo completo de comunicação assíncrona entre duas partes, mostrando o desempenho, execute:
-
-```bash
-go run exec/main.go
-
+```sh
+go test -v ./...
 ```
 
-### 2. Execução dos Testes Funcionais e de Segurança
+Run the benchmarks and report memory allocations:
 
-Para rodar os testes automatizados (comprovação da DFR nula, Efeito Avalanche Estrito e mitigação de linearidade):
-
-```bash
-go test ./pkg/crypto/ -v
-
+```sh
+go test -bench '.' -benchmem -count=1 ./pkg/algebra ./pkg/crypto
 ```
 
-### 3. Execução dos Benchmarks (Eficiência de Processamento/Velocidade/Memória)
-
-```bash
-go test -bench="." -benchmem -count=1 ./pkg/crypto
-
-```
+The tests cover round trips and selected avalanche and translation measurements. These measurements describe the tested cases. The project is intended for study and experimentation.

@@ -7,80 +7,85 @@ import (
 	"testing"
 )
 
-func TestReversibilidade(t *testing.T) {
-	key := []byte("chave-mestra-rapida-e-blindada32")
-	cipher := NewCipher(key)
+// Fixed key bytes shared by the empirical checks.
+var tropiFeistelTestKey = [BlockSize]byte{
+	0x63, 0x68, 0x61, 0x76, 0x65, 0x2d, 0x6d, 0x65,
+	0x73, 0x74, 0x72, 0x61, 0x2d, 0x72, 0x61, 0x70,
+	0x69, 0x64, 0x61, 0x2d, 0x65, 0x2d, 0x62, 0x6c,
+	0x69, 0x6e, 0x64, 0x61, 0x64, 0x61, 0x33, 0x32,
+}
 
-	textoClaro := []byte("Este eh um bloco seguro de 32B..")
-	textoCifrado := make([]byte, BlockSize)
-	textoRecuperado := make([]byte, BlockSize)
+func TestTropiFeistelRoundTrip(t *testing.T) {
+	cipher := NewCipher(tropiFeistelTestKey[:])
 
-	cipher.EncryptBlock(textoCifrado, textoClaro)
-	cipher.DecryptBlock(textoRecuperado, textoCifrado)
+	plaintext := []byte("This is a 32-byte test message!!")
+	ciphertext := make([]byte, BlockSize)
+	recovered := make([]byte, BlockSize)
 
-	if !bytes.Equal(textoClaro, textoRecuperado) {
-		t.Fatalf("FALHA: Reversibilidade quebrada. Esperado %x, obtido %x", textoClaro, textoRecuperado)
+	cipher.EncryptBlock(ciphertext, plaintext)
+	cipher.DecryptBlock(recovered, ciphertext)
+
+	if !bytes.Equal(plaintext, recovered) {
+		t.Fatalf("round trip failed: want %x, got %x", plaintext, recovered)
 	}
 }
 
-func TestEfeitoAvalanche(t *testing.T) {
-	key := []byte("chave-mestra-rapida-e-blindada32")
-	cipher := NewCipher(key)
+func TestTropiFeistelAvalanche(t *testing.T) {
+	cipher := NewCipher(tropiFeistelTestKey[:])
 
-	textoA := make([]byte, BlockSize)
-	textoB := make([]byte, BlockSize)
-	textoB[0] = 1
+	plaintextA := make([]byte, BlockSize)
+	plaintextB := make([]byte, BlockSize)
+	plaintextB[0] = 1
 
-	cifradoA := make([]byte, BlockSize)
-	cifradoB := make([]byte, BlockSize)
+	ciphertextA := make([]byte, BlockSize)
+	ciphertextB := make([]byte, BlockSize)
 
-	cipher.EncryptBlock(cifradoA, textoA)
-	cipher.EncryptBlock(cifradoB, textoB)
+	cipher.EncryptBlock(ciphertextA, plaintextA)
+	cipher.EncryptBlock(ciphertextB, plaintextB)
 
-	bitsDiferentes := 0
+	changedBits := 0
 	totalBits := BlockSize * 8
 
 	for i := 0; i < BlockSize; i++ {
-		xorVal := cifradoA[i] ^ cifradoB[i]
-		bitsDiferentes += bits.OnesCount8(xorVal)
+		xorVal := ciphertextA[i] ^ ciphertextB[i]
+		changedBits += bits.OnesCount8(xorVal)
 	}
 
-	percentual := (float64(bitsDiferentes) / float64(totalBits)) * 100
-	fmt.Printf("[SEGURANCA] SAC Avalanche: %.2f%% de mutacao (Ideal: ~50%%)\n", percentual)
+	percentage := (float64(changedBits) / float64(totalBits)) * 100
+	fmt.Printf("Avalanche sample: %.2f%% of output bits changed\n", percentage)
 
-	if percentual < 45.0 || percentual > 55.0 {
-		t.Fatalf("FALHA: O Efeito Avalanche (SAC) esta fora da margem de seguranca.")
+	if percentage < 45.0 || percentage > 55.0 {
+		t.Fatal("avalanche sample outside the expected 45–55% range")
 	}
 }
 
-func TestInvarianciaTranslacao(t *testing.T) {
-	key := []byte("chave-mestra-rapida-e-blindada32")
-	cipher := NewCipher(key)
+func TestTropiFeistelTranslation(t *testing.T) {
+	cipher := NewCipher(tropiFeistelTestKey[:])
 
-	textoBase := make([]byte, BlockSize)
-	cifradoBase := make([]byte, BlockSize)
-	cipher.EncryptBlock(cifradoBase, textoBase)
+	basePlaintext := make([]byte, BlockSize)
+	baseCiphertext := make([]byte, BlockSize)
+	cipher.EncryptBlock(baseCiphertext, basePlaintext)
 
-	textoTransladado := make([]byte, BlockSize)
+	shiftedPlaintext := make([]byte, BlockSize)
 	var delta byte = 5
 	for i := 0; i < BlockSize; i++ {
-		textoTransladado[i] = delta
+		shiftedPlaintext[i] = delta
 	}
 
-	cifradoTransladado := make([]byte, BlockSize)
-	cipher.EncryptBlock(cifradoTransladado, textoTransladado)
+	shiftedCiphertext := make([]byte, BlockSize)
+	cipher.EncryptBlock(shiftedCiphertext, shiftedPlaintext)
 
-	falhasLineares := 0
+	matchingBytes := 0
 	for i := 0; i < BlockSize; i++ {
-		if cifradoTransladado[i] == cifradoBase[i]+delta {
-			falhasLineares++
+		if shiftedCiphertext[i] == baseCiphertext[i]+delta {
+			matchingBytes++
 		}
 	}
 
-	fmt.Printf("[SEGURANCA] Invariancia de Translacao: %d bytes preservaram o Delta (Ideal: 0)\n", falhasLineares)
+	fmt.Printf("Translation sample: %d ciphertext bytes preserved the input delta\n", matchingBytes)
 
-	if falhasLineares > 2 {
-		t.Fatalf("FALHA CRITICA: O criptossistema sofreu bypass diferencial. Linearidade de translacao detectada.")
+	if matchingBytes > 2 {
+		t.Fatalf("translation sample preserved the input delta in more than two ciphertext bytes")
 	}
 }
 
